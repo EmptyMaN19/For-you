@@ -1,0 +1,129 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>I love u</title>
+<meta name="claude:search" content="Pick a photo and watch a big I love u zoom out to reveal the picture drawn in I love you text in many languages. A dark animated text art maker.">
+<style>
+body { margin:0; background:#0b0b0f; color:#fff; font-family:sans-serif; text-align:center; padding:16px }
+:root { color-scheme:dark; background:#0b0b0f; padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px) }
+label { display:inline-block; background:#ff4d79; color:#000; padding:14px 24px; border-radius:30px; font-weight:bold; margin-bottom:16px }
+input { display:none }
+canvas { display:block; margin:auto; max-width:100%; max-height:80vh }
+</style>
+<p id="msg">Tap to replay ♥</p>
+<canvas width="0" height="0"></canvas>
+<script>
+const D = {width:1200, size:8, seconds:3.5, phrases:["I love you", "Te amo", "Je t\u2019aime", "Ich liebe dich", "Ti amo", "Eu te amo", "Ik hou van jou", "Jag \u00e4lskar dig", "Kocham ci\u0119", "Seni seviyorum", "\u03a3\u2019 \u03b1\u03b3\u03b1\u03c0\u03ce", "\u042f \u0442\u0435\u0431\u044f \u043b\u044e\u0431\u043b\u044e", "\u092e\u0948\u0902 \u0924\u0941\u092e\u0938\u0947 \u092a\u094d\u092f\u093e\u0930 \u0915\u0930\u0924\u093e \u0939\u0942\u0901", "\u0986\u09ae\u09bf \u09a4\u09cb\u09ae\u09be\u0995\u09c7 \u09ad\u09be\u09b2\u09cb\u09ac\u09be\u09b8\u09bf", "\u0ba8\u0bbe\u0ba9\u0bcd \u0b89\u0ba9\u0bcd\u0ba9\u0bc8 \u0b95\u0bbe\u0ba4\u0bb2\u0bbf\u0b95\u0bcd\u0b95\u0bbf\u0bb1\u0bc7\u0ba9\u0bcd", "\u0645\u06cc\u06ba \u062a\u0645 \u0633\u06d2 \u067e\u06cc\u0627\u0631 \u06a9\u0631\u062a\u0627 \u06c1\u0648\u06ba", "\u0623\u062d\u0628\u0643", "\u05d0\u05e0\u05d9 \u05d0\u05d5\u05d4\u05d1 \u05d0\u05d5\u05ea\u05da", "\u6211\u7231\u4f60", "\u611b\u3057\u3066\u308b", "\uc0ac\ub791\ud574", "\u0e09\u0e31\u0e19\u0e23\u0e31\u0e01\u0e04\u0e38\u0e13", "Anh y\u00eau em", "Aku cinta kamu", "Mahal kita", "Nakupenda","Jeg elsker dig","Jeg elsker deg","Minä rakastan sinua","Miluji tě","Ľúbim ťa","Szeretlek","Te iubesc","Volim te","Обичам те","Ég elska þig","Ma armastan sind","Es tevi mīlu","Aš tave myliu","Të dua","Rwy’n dy garu di","T’estimo","Maite zaitut","Ek is lief vir jou","Ngiyakuthanda","እወድሃለሁ","Ես սիրում եմ քեզ","მე შენ მიყვარხარ","હું તને પ્રેમ કરું છું","ਮੈਂ ਤੈਨੂੰ ਪਿਆਰ ਕਰਦਾ ਹਾਂ","माझं तुझ्यावर प्रेम आहे","ನಾನು ನಿನ್ನನ್ನು ಪ್ರೀತಿಸುತ್ತೇನೆ","ഞാൻ നിന്നെ സ്നേഹിക്കുന്നു","నేను నిన్ను ప్రేమిస్తున్నాను","म तिमीलाई माया गर्छु","මම ඔයාට ආදරෙයි"]};
+const canvas = document.querySelector("canvas"), ctx = canvas.getContext("2d");
+const S = D.size, W = D.width;
+let H = 0;
+const HERO = "I love u", img = document.createElement("canvas");
+const font = `bold ${S}px "Courier New", monospace`;
+ctx.font = font;
+const heroHalf = ctx.measureText(HERO).width / 2;
+
+function filler(need) {
+  let text = "";
+  while (ctx.measureText(text).width < need)
+    text += "\u200e" + D.phrases[Math.random() * D.phrases.length | 0] + "\u200e ♥ ";
+  return text;
+}
+
+// Build the text once so it stays still while the camera moves
+const rows = [];
+function build() {
+rows.length = 0;
+ctx.font = font;
+const half = Math.ceil(H / 2 / S) + 1;
+for (let k = -half; k <= half; k++) {
+  const y = H / 2 + k * S;
+  if (k === 0) rows.push({y, left: filler(W / 2), right: " ♥ " + filler(W / 2)});
+  else rows.push({y, text: filler(W * 1.2), x: -Math.random() * W * 0.1});
+}
+}
+
+const LEVELS = [1, 2, 4, 8, 16], layers = [];
+// Draw the text once at several zoom levels, so each frame only scales a picture
+function prepare() {
+  LEVELS.forEach((level, i) => {
+    const layer = layers[i] ??= document.createElement("canvas");
+    layer.width = W; layer.height = H;
+    const c = layer.getContext("2d");
+    c.setTransform(level, 0, 0, level, W / 2 * (1 - level), H / 2 * (1 - level));
+    c.font = font; c.textBaseline = "middle"; c.fillStyle = "white";
+    for (const r of rows) {
+      if (Math.abs(r.y - H / 2) > H / 2 / level + S) continue;
+      if (r.text) { c.textAlign = "left"; c.fillText(r.text, r.x, r.y); }
+      else {
+        c.textAlign = "right"; c.fillText(r.left, W / 2 - heroHalf, r.y);
+        c.textAlign = "left";  c.fillText(r.right, W / 2 + heroHalf, r.y);
+      }
+    }
+  });
+}
+
+function draw(p) {          // p goes from 0 (close-up) to 1 (full picture)
+  const zoom = Math.pow(W * 0.75 / (heroHalf * 2), 1 - p);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalCompositeOperation = "source-over";
+  ctx.clearRect(0, 0, W, H);
+
+  // 1. The surrounding text, from the closest prepared level
+  let i = LEVELS.length - 1;
+  while (i > 0 && LEVELS[i] > zoom) i--;
+  const k = zoom / LEVELS[i];
+  ctx.globalAlpha = Math.min(1, p * 2.5);
+  ctx.drawImage(layers[i], W / 2 * (1 - k), H / 2 * (1 - k), W * k, H * k);
+  ctx.globalAlpha = 1;
+  ctx.setTransform(zoom, 0, 0, zoom, W / 2 * (1 - zoom), H / 2 * (1 - zoom));
+  ctx.font = font; ctx.textBaseline = "middle"; ctx.textAlign = "center";
+  ctx.fillStyle = "white";
+  ctx.fillText(HERO, W / 2, H / 2);
+
+  // 2. Paint the picture inside the letters only
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalCompositeOperation = "source-in";
+  ctx.drawImage(img, 0, 0, W, H);
+
+  // 3. Start as a pink glow, then fade into the true colours
+  ctx.globalCompositeOperation = "source-atop";
+  ctx.globalAlpha = Math.max(0, 1 - p * 1.6);
+  ctx.fillStyle = "#ff4d79";
+  ctx.fillRect(0, 0, W, H);
+
+  // 4. A soft copy of the photo behind the letters keeps it recognisable
+  ctx.globalCompositeOperation = "destination-over";
+  ctx.globalAlpha = 0.5 * p * p * p;
+  ctx.drawImage(img, 0, 0, W, H);
+  ctx.globalAlpha = 1;
+}
+
+let frame;
+function play() {
+  cancelAnimationFrame(frame);
+  let start;
+  function step(now) {
+    start ??= now;
+    const t = Math.min(1, Math.max(0, (now - start - 2500) / (D.seconds * 1000)));
+    draw(t * t * t * (t * (t * 6 - 15) + 10));          // ease in and out
+    if (t < 1) frame = requestAnimationFrame(step);
+  }
+  frame = requestAnimationFrame(step);
+}
+const photo = new Image();
+photo.onload = () => {
+  H = Math.round(photo.height * W / photo.width);
+  canvas.width = W; canvas.height = H;
+  img.width = W; img.height = H;
+  // brighten the photo so it shows up well inside the letters
+  const c = img.getContext("2d");
+  c.filter = "saturate(1.3) brightness(1.3)";
+  c.fillStyle = "black"; c.fillRect(0, 0, W, H);
+  c.drawImage(photo, 0, 0, W, H);
+  build(); prepare(); play();
+  URL.revokeObjectURL(photo.src);
+};
+photo.onerror = () => document.getElementById("msg").textContent = "photo.jpg wasn’t found. Check the file name.";
+canvas.onclick = play;
+photo.src = "photo.jpg";
+</script>
